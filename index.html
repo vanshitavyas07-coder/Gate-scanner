@@ -11,10 +11,11 @@ header{display:flex;justify-content:space-between;padding:14px 16px;background:#
 .seg button.on.in{background:#16a34a;color:#fff}.seg button.on.out{background:#ea580c;color:#fff}
 .cam{position:relative;border-radius:18px;overflow:hidden;background:#000;min-height:260px}
 #reader video{width:100%!important}
-#res{display:none;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:5}
-#res .ic{font-size:64px}#res .t{font-size:22px;font-weight:700;margin-top:6px}
-.band{display:none;margin-top:14px;padding:10px 22px;border-radius:30px;font-weight:800;font-size:20px;border:3px solid #fff;letter-spacing:1px}
-#res .s{opacity:.95;margin-top:4px;font-size:16px}
+#res{display:none;position:fixed;inset:0;z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:22px;overflow:auto}
+#res .ic{font-size:70px;line-height:1}#res .t{font-size:28px;font-weight:800}#res .s{font-size:18px;opacity:.95}
+.bandbox{display:none;width:100%;max-width:420px;border-radius:22px;padding:26px 14px;border:5px solid #fff;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.bandbox .bc{font-size:38px;font-weight:900;letter-spacing:1px}.bandbox .bb{font-size:22px;font-weight:800;letter-spacing:3px;margin-top:4px}
+.okbtn{margin-top:8px;padding:18px 70px;font-size:26px;font-weight:900;border:0;border-radius:18px;background:#fff;color:#111;cursor:pointer}
 .ok{background:#16a34a}.bad{background:#dc2626}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
 .stat{background:#121a33;border-radius:14px;padding:12px;text-align:center}.stat b{display:block;font-size:26px}.stat span{font-size:11px;color:#8b97b8;text-transform:uppercase}
@@ -25,7 +26,7 @@ header{display:flex;justify-content:space-between;padding:14px 16px;background:#
 <header><span>🎟 Gate Scanner</span><span id="modeTxt"></span></header>
 <div class="wrap">
  <div class="seg"><button id="bi" onclick="setMode('entry')">⬇ ENTRY</button><button id="bo" onclick="setMode('exit')">⬆ EXIT</button></div>
- <div class="cam"><div id="reader"></div><div id="res"><div class="ic"></div><div class="t"></div><div class="s"></div><div class="band"></div></div></div>
+ <div class="cam"><div id="reader"></div><div id="res"><div class="ic"></div><div class="t"></div><div class="s"></div><div class="bandbox"><div class="bc"></div><div class="bb"></div></div><button class="okbtn" onclick="dismiss()">OK</button></div></div>
  <div id="msg"></div>
  <div class="stats"><div class="stat"><b id="sr">-</b><span>Registered</span></div><div class="stat"><b id="si">-</b><span>Inside</span></div><div class="stat"><b id="se">-</b><span>Exited</span></div></div>
  <div class="man"><input id="m" placeholder="Type ID or use a USB QR scanner" onkeydown="if(event.key==='Enter')go(this.value)"><button onclick="go(m.value)">GO</button></div>
@@ -38,8 +39,10 @@ if (!/^https:\/\/script\.google\.com\//.test(API)) { API = (prompt('Paste the We
 let mode = location.hash === '#exit' ? 'exit' : 'entry', busy = false, ctx;
 function setMode(x){mode=x;bi.className=x=='entry'?'on in':'';bo.className=x=='exit'?'on out':'';modeTxt.textContent=x.toUpperCase();location.hash=x}
 function beep(ok){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=ok?880:220;g.gain.value=.15;o.start();o.stop(ctx.currentTime+(ok?.15:.4))}catch(e){}if(navigator.vibrate)navigator.vibrate(ok?80:[150,80,150])}
-function bandPill(el,r){if(!r||!r.hex||!r.category){el.style.display='none';return}const n=parseInt(r.hex.slice(1),16),y=.299*(n>>16)+.587*((n>>8)&255)+.114*(n&255);el.style.display='inline-block';el.style.background=r.hex;el.style.color=y>150?'#111':'#fff';el.textContent=r.category+(r.band&&r.band!='-'?' · '+r.band+' BAND':'')}
-function flash(ok,t,s,info){bandPill(res.querySelector('.band'),info);res.querySelector('.s').textContent=s||'';res.className=ok?'ok':'bad';res.style.display='flex';res.querySelector('.ic').textContent=ok?'✔':'✖';res.querySelector('.t').textContent=t;setTimeout(()=>{res.style.display='none';busy=false},2600)}
+function bandPill(el,r){if(!r||!r.hex||!r.category){el.style.display='none';return}const n=parseInt(r.hex.slice(1),16),y=.299*(n>>16)+.587*((n>>8)&255)+.114*(n&255);el.style.display='block';el.style.background=r.hex;el.style.color=y>150?'#111':'#fff';el.querySelector('.bc').textContent=r.category;el.querySelector('.bb').textContent=(r.band&&r.band!='-')?r.band.toUpperCase()+' BAND':''}
+function dismiss(){document.getElementById('res').style.display='none';setTimeout(function(){busy=false},1200)}
+document.addEventListener('keydown',function(e){const r=document.getElementById('res');if(r.style.display==='flex'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();dismiss()}});
+function flash(ok,t,s,info){bandPill(res.querySelector('.bandbox'),info);res.querySelector('.s').textContent=s||'';res.className=ok?'ok':'bad';res.style.display='flex';res.querySelector('.ic').textContent=ok?'✔':'✖';res.querySelector('.t').textContent=t;busy=true}
 function go(text){
  let id=String(text||'').trim();const mm=/SHOW-\d+/i.exec(id);if(mm)id=mm[0].toUpperCase();
  if(busy||!id)return;busy=true;
